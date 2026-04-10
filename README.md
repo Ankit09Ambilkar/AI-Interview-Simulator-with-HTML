@@ -41,3 +41,6 @@ The app runs entirely in the browser and evaluates typed or spoken answers using
 - Scores are generated using simple JavaScript heuristics, not an external AI model.
 - Voice input works only in browsers that support the Web Speech API (Chrome, Edge).
 
+## 🌐 Live Demo
+🚀 Try it here:  
+👉 [AI Interview Simulator](https://ankit09ambilkar.github.io/AI-Interview-Simulator-with-HTML/)
