@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Interview Simulator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#ffffff;--bg2:#f5f5f0;--bg3:#efefea;
+    --text:#1a1a18;--text2:#6b6b66;--text3:#9b9b96;
+    --border:rgba(0,0,0,0.12);--border2:rgba(0,0,0,0.22);
+    --blue:#378ADD;--blue-bg:#E6F1FB;--blue-dark:#0C447C;
+    --teal:#1D9E75;--teal-bg:#E1F5EE;--teal-dark:#085041;
+    --amber:#BA7517;--amber-bg:#FAEEDA;--amber-dark:#633806;
+    --purple:#7F77DD;--purple-bg:#EEEDFE;--purple-dark:#3C3489;
+    --coral:#D85A30;--coral-bg:#FAECE7;--coral-dark:#712B13;
+    --green:#639922;--green-bg:#EAF3DE;--green-dark:#27500A;
+    --red-bg:#FCEBEB;--red-dark:#791F1F;
+    --success:#1D9E75;--warn:#BA7517;--danger:#E24B4A;
+    --radius-sm:8px;--radius-md:12px;--radius-lg:16px;
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#1c1c1a;--bg2:#252522;--bg3:#2e2e2b;
+      --text:#e8e6de;--text2:#9b9994;--text3:#6b6a66;
+      --border:rgba(255,255,255,0.12);--border2:rgba(255,255,255,0.22);
+      --blue-bg:#0c2a44;--blue-dark:#85B7EB;
+      --teal-bg:#042e20;--teal-dark:#5DCAA5;
+      --amber-bg:#2e1f06;--amber-dark:#FAC775;
+      --purple-bg:#1e1c3e;--purple-dark:#AFA9EC;
+      --coral-bg:#2e160c;--coral-dark:#F0997B;
+      --green-bg:#162006;--green-dark:#97C459;
+      --red-bg:#2e0f0f;--red-dark:#F09595;
+      --success:#5DCAA5;--warn:#FAC775;--danger:#F09595;
+    }
+  }
+
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    background:var(--bg3);color:var(--text);min-height:100vh;
+    -webkit-font-smoothing:antialiased
+  }
+
+  /* ── Animations ── */
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes scaleIn{from{opacity:0;transform:scale(0.94)}to{opacity:1;transform:scale(1)}}
+  @keyframes ripple{0%{transform:scale(0);opacity:0.4}100%{transform:scale(3);opacity:0}}
+  @keyframes barGrow{from{width:0}to{width:var(--w)}}
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+  @keyframes checkPop{0%{transform:scale(0) rotate(-20deg)}70%{transform:scale(1.2) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
+  @keyframes scoreIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes slideInLeft{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+
+  /* ── Layout ── */
+  .app-shell{max-width:520px;margin:0 auto;padding:0 0 80px}
+  .screen{display:none;animation:fadeUp 0.35s cubic-bezier(.22,1,.36,1) both}
+  .screen.active{display:block}
+
+  /* ── Header ── */
+  .topbar{
+    background:var(--bg);border-bottom:0.5px solid var(--border);
+    padding:14px 20px;display:flex;align-items:center;gap:12px;
+    position:sticky;top:0;z-index:100
+  }
+  .topbar-logo{
+    width:36px;height:36px;border-radius:10px;background:var(--blue-bg);
+    display:flex;align-items:center;justify-content:center;
+    animation:bounce 3s ease-in-out infinite;flex-shrink:0
+  }
+  .topbar-title{font-size:16px;font-weight:600;flex:1}
+  .topbar-sub{font-size:12px;color:var(--text2)}
+
+  /* ── Cards ── */
+  .card{
+    background:var(--bg);border:0.5px solid var(--border);
+    border-radius:var(--radius-md);padding:1.25rem;
+    transition:border-color 0.2s
+  }
+  .card:focus-within{border-color:var(--blue)}
+
+  /* ── Buttons ── */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    padding:10px 20px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;
+    cursor:pointer;border:none;transition:transform 0.12s,opacity 0.12s;
+    -webkit-tap-highlight-color:transparent;position:relative;overflow:hidden;
+    user-select:none
+  }
+  .btn:active{transform:scale(0.95)}
+  .btn-primary{background:var(--blue);color:#E6F1FB}
+  .btn-primary:hover{opacity:0.9}
+  .btn-danger{background:var(--red-bg);color:var(--red-dark);border:0.5px solid var(--danger)}
+  .btn-outline{
+    background:transparent;color:var(--text2);
+    border:0.5px solid var(--border2);border-radius:var(--radius-sm)
+  }
+  .btn-outline:hover{background:var(--bg2)}
+  .btn-block{width:100%}
+
+  .ripple-host{position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent}
+  .ripple-wave{
+    position:absolute;border-radius:50%;background:rgba(255,255,255,0.3);
+    transform:scale(0);animation:ripple 0.55s ease-out forwards;pointer-events:none
+  }
+
+  /* ── Type Pills ── */
+  .pill-row{display:flex;gap:8px;flex-wrap:wrap}
+  .type-pill{
+    padding:8px 18px;border-radius:24px;font-size:13px;font-weight:500;cursor:pointer;
+    border:0.5px solid var(--border2);background:var(--bg2);color:var(--text2);
+    transition:all 0.2s cubic-bezier(.22,1,.36,1);
+    -webkit-tap-highlight-color:transparent;position:relative;overflow:hidden;
+    white-space:nowrap
+  }
+  .type-pill:active{transform:scale(0.95)}
+  .pill-hr{background:var(--blue-bg);color:var(--blue-dark);border-color:var(--blue)}
+  .pill-tech{background:var(--teal-bg);color:var(--teal-dark);border-color:var(--teal)}
+  .pill-beh{background:var(--amber-bg);color:var(--amber-dark);border-color:var(--amber)}
+
+  /* ── Stat Cards ── */
+  .stats-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .stat-card{
+    background:var(--bg2);border-radius:var(--radius-sm);padding:14px 12px;text-align:center
+  }
+  .stat-num{font-size:22px;font-weight:600;margin-bottom:2px}
+  .stat-lbl{font-size:11px;color:var(--text2)}
+
+  /* ── Progress ── */
+  .progress-bar-wrap{height:4px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-bottom:1rem}
+  .progress-bar-fill{height:4px;background:var(--blue);border-radius:2px;transition:width 0.5s cubic-bezier(.22,1,.36,1)}
+
+  /* ── Nav Dots ── */
+  .nav-dots{display:flex;gap:4px;align-items:center}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--border2);transition:all 0.25s cubic-bezier(.22,1,.36,1)}
+  .dot.active{background:var(--blue);width:18px;border-radius:4px}
+  .dot.done{background:var(--teal)}
+
+  /* ── Question card ── */
+  .badge{display:inline-block;font-size:11px;padding:3px 10px;border-radius:12px;font-weight:500}
+  .badge-hr{background:var(--blue-bg);color:var(--blue-dark)}
+  .badge-tech{background:var(--teal-bg);color:var(--teal-dark)}
+  .badge-beh{background:var(--amber-bg);color:var(--amber-dark)}
+  .badge-star{background:var(--amber-bg);color:var(--amber-dark)}
+  .badge-diff{background:var(--bg2);color:var(--text2)}
+
+  /* ── Sample chips ── */
+  .sample-chip{
+    display:block;width:100%;padding:9px 13px;border-radius:var(--radius-sm);font-size:12.5px;
+    line-height:1.5;border:0.5px solid var(--border);background:var(--bg2);color:var(--text2);
+    cursor:pointer;text-align:left;transition:all 0.18s cubic-bezier(.22,1,.36,1);
+    -webkit-tap-highlight-color:transparent;position:relative;overflow:hidden
+  }
+  .sample-chip:hover{border-color:var(--border2);color:var(--text)}
+  .sample-chip:active{transform:scale(0.98)}
+  .sample-chip.picked{background:var(--blue-bg);border-color:var(--blue);color:var(--blue-dark)}
+
+  /* ── Textarea ── */
+  textarea{
+    width:100%;min-height:90px;font-size:14px;line-height:1.6;padding:10px 12px;
+    border:0.5px solid var(--border2);border-radius:var(--radius-sm);
+    background:var(--bg);color:var(--text);resize:vertical;
+    font-family:inherit;transition:border-color 0.18s
+  }
+  textarea:focus{outline:none;border-color:var(--blue)}
+
+  /* ── Mic ── */
+  .mic-btn{
+    width:46px;height:46px;border-radius:50%;border:0.5px solid var(--border2);
+    background:var(--bg2);cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:all 0.18s;-webkit-tap-highlight-color:transparent;flex-shrink:0;
+    position:relative;overflow:hidden
+  }
+  .mic-btn.rec{background:var(--red-bg);border-color:var(--danger)}
+  .mic-btn:active{transform:scale(0.9)}
+  .rec-dot{width:9px;height:9px;border-radius:50%;background:var(--danger);animation:pulse 1s infinite}
+
+  /* ── Score bars ── */
+  .score-row{margin-bottom:13px;animation:fadeUp 0.3s both}
+  .bar-bg{height:7px;background:var(--bg3);border-radius:4px;overflow:hidden;margin-top:5px}
+  .bar-fill{height:7px;border-radius:4px;width:var(--w);animation:barGrow 0.75s cubic-bezier(.22,1,.36,1) both}
+
+  /* ── Overall ring ── */
+  .overall-ring{
+    width:82px;height:82px;border-radius:50%;border:3px solid var(--border);
+    display:flex;align-items:center;justify-content:center;flex-direction:column;
+    animation:scaleIn 0.4s cubic-bezier(.22,1,.36,1) both;flex-shrink:0
+  }
+  .overall-num{font-size:26px;font-weight:700;animation:scoreIn 0.5s cubic-bezier(.22,1,.36,1) both}
+
+  /* ── STAR ── */
+  .star-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .star-item{
+    display:flex;align-items:center;gap:8px;padding:9px 12px;
+    border-radius:var(--radius-sm);font-size:13px;
+    animation:scaleIn 0.25s cubic-bezier(.22,1,.36,1) both
+  }
+  .star-ok{background:var(--green-bg);color:var(--green-dark)}
+  .star-no{background:var(--red-bg);color:var(--red-dark)}
+  .check-icon{animation:checkPop 0.4s cubic-bezier(.22,1,.36,1) both;display:inline-block;font-size:14px}
+
+  /* ── Suggestions ── */
+  .sugg-item{
+    padding:10px 13px 10px 15px;border-left:3px solid var(--blue);
+    background:var(--bg2);font-size:13px;line-height:1.6;color:var(--text2);
+    animation:fadeUp 0.3s both;border-radius:0 var(--radius-sm) var(--radius-sm) 0
+  }
+
+  /* ── Filler chips ── */
+  .filler-chip{
+    display:inline-block;font-size:11px;padding:3px 9px;border-radius:12px;
+    background:var(--amber-bg);color:var(--amber-dark);margin:2px;
+    animation:scaleIn 0.2s both
+  }
+
+  /* ── History ── */
+  .history-row{
+    display:flex;align-items:center;gap:9px;padding:8px 0;
+    border-bottom:0.5px solid var(--border);font-size:13px;
+    animation:slideInLeft 0.25s both
+  }
+  .history-row:last-child{border-bottom:none}
+
+  /* ── Chart wrapper ── */
+  .trend-wrap{height:72px;width:180px}
+
+  /* ── Toast ── */
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--text);color:var(--bg);padding:10px 20px;border-radius:24px;
+    font-size:13px;opacity:0;transition:all 0.3s;pointer-events:none;z-index:999;
+    white-space:nowrap
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ── Divider ── */
+  .divider{height:0.5px;background:var(--border);margin:1rem 0}
+
+  /* ── Section label ── */
+  .section-lbl{font-size:12px;color:var(--text2);margin-bottom:7px}
+
+  /* ── Highlight text ── */
+  .text-success{color:var(--success)}
+  .text-warn{color:var(--warn)}
+  .text-danger{color:var(--danger)}
+</style>
+</head>
+<body>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<div class="topbar">
+  <div class="topbar-logo">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="1.8" stroke-linecap="round">
+      <path d="M12 2a5 5 0 1 0 0 10A5 5 0 0 0 12 2z"/>
+      <path d="M3 20c0-4 4-7 9-7s9 3 9 7"/>
+    </svg>
+  </div>
+  <div>
+    <div class="topbar-title">Interview Simulator</div>
+    <div class="topbar-sub" id="topbar-sub">ML-powered practice &amp; feedback</div>
+  </div>
+</div>
+
+<div class="app-shell" id="app">
+
+  <!-- ═══════════════════ HOME SCREEN ═══════════════════ -->
+  <div id="screen-home" class="screen active" style="padding:1.25rem">
+
+    <div style="margin-bottom:1.25rem">
+      <p class="section-lbl">Interview type</p>
+      <div class="pill-row" id="type-pills">
+        <button class="type-pill pill-hr ripple-host" onclick="selectType('HR',this)">HR</button>
+        <button class="type-pill ripple-host" onclick="selectType('Technical',this)">Technical</button>
+        <button class="type-pill ripple-host" onclick="selectType('Behavioral',this)">Behavioral</button>
+      </div>
+    </div>
+
+    <div class="stats-grid" style="margin-bottom:1.25rem">
+      <div class="stat-card">
+        <div class="stat-num" id="home-answered">0</div>
+        <div class="stat-lbl">Answered</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="home-avg">—</div>
+        <div class="stat-lbl">Avg score</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="home-best">—</div>
+        <div class="stat-lbl">Best area</div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary btn-block ripple-host" onclick="goInterview()" style="margin-bottom:1.25rem;padding:13px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      Start Interview
+    </button>
+
+    <div id="history-section" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <p class="section-lbl" style="margin:0">Session history</p>
+        <div class="trend-wrap"><canvas id="trend-chart"></canvas></div>
+      </div>
+      <div class="card" style="padding:0.75rem 1rem">
+        <div id="history-list"></div>
+      </div>
+      <button class="btn btn-outline ripple-host" onclick="resetSession()" style="margin-top:10px;font-size:12px;padding:7px 14px">
+        Reset session
+      </button>
+    </div>
+
+  </div>
+
+  <!-- ═══════════════════ INTERVIEW SCREEN ═══════════════════ -->
+  <div id="screen-interview" class="screen" style="padding:1rem 1.25rem">
+
+    <!-- Top nav -->
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <button class="btn btn-outline ripple-host" onclick="goHome()" style="padding:6px 12px;font-size:12px">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M19 12H5M5 12l7-7M5 12l7 7"/></svg>
+        Home
+      </button>
+      <div class="nav-dots" id="nav-dots" style="flex:1;justify-content:center"></div>
+      <span style="font-size:12px;color:var(--text2)" id="q-counter">1 / 5</span>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-bar" style="width:20%"></div>
+    </div>
+
+    <!-- Question card -->
+    <div class="card" id="q-card" style="margin-bottom:1rem">
+      <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:10px">
+        <span class="badge badge-hr" id="q-badge">HR</span>
+        <span class="badge badge-diff" id="q-diff">Medium</span>
+        <span class="badge badge-star" id="star-badge" style="display:none">STAR expected</span>
+      </div>
+      <p style="font-size:15px;font-weight:600;line-height:1.55;margin-bottom:1rem" id="q-text">Loading…</p>
+
+      <p class="section-lbl">Sample answers — tap to use</p>
+      <div id="sample-chips" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px"></div>
+
+      <div style="display:flex;gap:8px;align-items:flex-start">
+        <textarea id="ans-box" placeholder="Type your answer here…" oninput="onType()"></textarea>
+        <button class="mic-btn ripple-host" id="mic-btn" onclick="toggleMic()" title="Voice input">
+          <svg id="mic-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <rect x="9" y="2" width="6" height="12" rx="3"/>
+            <path d="M5 10a7 7 0 0 0 14 0"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+            <line x1="8" y1="22" x2="16" y2="22"/>
+          </svg>
+        </button>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap;gap:8px">
+        <span style="font-size:12px;color:var(--text2)" id="wc-lbl">0 words</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline ripple-host" onclick="clearAns()" style="padding:7px 14px;font-size:13px">Clear</button>
+          <button class="btn btn-primary ripple-host" onclick="analyze()" style="padding:7px 18px;font-size:13px">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Analyze
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feedback section -->
+    <div id="feedback-wrap" style="display:none">
+
+      <!-- Score breakdown -->
+      <div class="card" style="margin-bottom:10px;animation:fadeUp 0.3s both">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+          <p style="font-size:14px;font-weight:600">Score breakdown</p>
+          <div class="overall-ring" id="overall-ring">
+            <span class="overall-num" id="overall-num">0</span>
+            <span style="font-size:10px;color:var(--text2)">/ 10</span>
+          </div>
+        </div>
+        <div id="score-rows"></div>
+      </div>
+
+      <!-- Feedback text -->
+      <div class="card" style="margin-bottom:10px;animation:fadeUp 0.3s 0.06s both">
+        <p style="font-size:14px;font-weight:600;margin-bottom:8px">Feedback</p>
+        <p style="font-size:13px;color:var(--text2);line-height:1.65" id="fb-text"></p>
+        <div id="filler-section" style="display:none;margin-top:10px">
+          <p class="section-lbl">Filler words detected</p>
+          <div id="filler-chips"></div>
+        </div>
+      </div>
+
+      <!-- STAR check -->
+      <div class="card" id="star-panel" style="display:none;margin-bottom:10px;animation:fadeUp 0.3s 0.1s both">
+        <p style="font-size:14px;font-weight:600;margin-bottom:10px">STAR structure</p>
+        <div class="star-grid" id="star-grid"></div>
+      </div>
+
+      <!-- Suggestions -->
+      <div class="card" style="margin-bottom:10px;animation:fadeUp 0.3s 0.12s both">
+        <p style="font-size:14px;font-weight:600;margin-bottom:8px">Improvement tips</p>
+        <div style="display:flex;flex-direction:column;gap:6px" id="sugg-list"></div>
+      </div>
+
+      <!-- Action buttons -->
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:1.5rem;animation:fadeUp 0.3s 0.15s both">
+        <button class="btn btn-outline ripple-host" onclick="tryAgain()" style="font-size:13px">Try again</button>
+        <button class="btn btn-primary ripple-host" onclick="nextQ()" id="next-btn" style="font-size:13px">
+          Next question
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /app-shell -->
+
+<script>
+/* ═══════════════════════════════════════════
+   QUESTION DATABASE
+═══════════════════════════════════════════ */
+const QDB = {
+  HR: [
+    { t:"Tell me about yourself and why you are interested in this role.", d:"Medium", star:false,
+      ideal:"I have a strong background in software development with experience building scalable systems. I am interested in this role because it aligns with my passion for innovation and the company mission resonates with my values. My key strengths include problem-solving, teamwork, and continuous learning.",
+      s:["I am a CS graduate with 2 years of Python and web dev experience. I'm drawn to this role because it combines my technical skills with my interest in AI, and your company's focus on impactful products excites me.",
+         "I have been working in backend development for three years, mainly with Java. This role appeals to me as it offers large-scale systems work and I admire your engineering culture.",
+         "uh i like coding and stuff"] },
+    { t:"What is your greatest weakness and how are you working on it?", d:"Medium", star:false,
+      ideal:"My greatest weakness is sometimes focusing too much on perfecting details, which can slow delivery. I actively work on this by setting clear time-boxes for tasks and reminding myself that done is better than perfect in most contexts.",
+      s:["I tend to over-engineer solutions. I address this by following YAGNI and doing regular code reviews with peers to get feedback on simplicity.",
+         "I struggle with delegating because I like to ensure quality. I am improving by learning to trust teammates and giving clear instructions.",
+         "I am a perfectionist which is actually a strength"] },
+    { t:"Where do you see yourself in 5 years?", d:"Easy", star:false,
+      ideal:"In five years I see myself in a senior technical role, ideally as a tech lead or architect, mentoring junior developers and driving technical decisions. I want to deepen expertise in distributed systems.",
+      s:["I aim to be a senior engineer or tech lead with deep expertise in cloud architecture and open source contributions.",
+         "I see myself in a product-focused engineering role bridging technical execution and business strategy.",
+         "I want a promotion"] },
+    { t:"Why should we hire you over other candidates?", d:"Hard", star:false,
+      ideal:"You should hire me because I bring strong technical skills, a collaborative attitude, and a track record of delivering results under pressure. I pick up technologies quickly and communicate clearly with both technical and non-technical stakeholders.",
+      s:["I bring Python skills, agile experience, and genuine interest in your product space. I have delivered projects end-to-end and adapt quickly to new environments.",
+         "I have a full-stack background which reduces handoff friction — a pain point in many teams.",
+         "I am hardworking and a fast learner"] },
+    { t:"Describe your ideal work environment.", d:"Easy", star:false,
+      ideal:"My ideal environment is collaborative but also gives space for deep focused work. I thrive where there is psychological safety, clear goals, regular feedback, and a culture of continuous learning. I also appreciate flexibility and trust in managing my own schedule.",
+      s:["I prefer autonomy balanced with collaboration — clear sprint goals but freedom in implementation, paired with regular check-ins.",
+         "I thrive in strong engineering cultures where code reviews are constructive and people own their work.",
+         "I like remote work"] }
+  ],
+  Technical: [
+    { t:"Explain the difference between SQL and NoSQL databases. When would you use each?", d:"Medium", star:false,
+      ideal:"SQL databases are relational, use structured schemas, and support ACID transactions, making them ideal for complex queries and consistent data like financial systems. NoSQL databases are schema-flexible and horizontally scalable, suited for unstructured data, high-throughput applications, or rapidly evolving schemas like social media feeds.",
+      s:["SQL enforces schema and supports joins and transactions, ideal for banking systems. NoSQL like MongoDB is schema-free and scales horizontally, great for e-commerce catalogs with variable data shapes.",
+         "I use PostgreSQL for relational integrity and complex queries, and DynamoDB for high write throughput or when records have variable attributes like user events.",
+         "SQL uses tables, NoSQL uses documents"] },
+    { t:"What is the difference between a process and a thread?", d:"Medium", star:false,
+      ideal:"A process is an independent program with its own memory space and OS resources. Threads are lightweight units within a process sharing memory. Threads are faster to create but require synchronization to avoid race conditions. Processes are more isolated and crash-safe.",
+      s:["A process has its own address space and OS resources. A thread runs within a process, shares heap memory, requiring locks to avoid race conditions like deadlocks.",
+         "Python GIL limits thread parallelism, so I use multiprocessing for CPU-bound tasks and asyncio for I/O-bound work.",
+         "Process is bigger than thread"] },
+    { t:"How does a hash map work internally?", d:"Hard", star:false,
+      ideal:"A hash map applies a hash function to the key to get an array index. Collisions are handled by chaining or open addressing. A good hash function distributes keys uniformly. Load factor determines when to resize the array.",
+      s:["It uses a hash function to convert keys to array indices. Python dicts use open addressing with a load factor threshold around 0.67 before resizing.",
+         "Java HashMap uses chaining with linked lists, upgrading to red-black trees at 8 entries per bucket for O(log n) worst case.",
+         "It uses a hash function to find index"] },
+    { t:"What is the time complexity of quicksort in average and worst case?", d:"Easy", star:false,
+      ideal:"Quicksort has average O(n log n) due to balanced partitioning on average. Worst case is O(n²) with a naive pivot on sorted input. Randomized pivot selection reduces this significantly.",
+      s:["Average O(n log n) because each partition roughly halves the array. Worst O(n²) when pivot always lands at an extreme, like sorting sorted data with first-element pivot.",
+         "O(n log n) average, O(n²) worst. Randomized pivots make worst case rare. Merge sort guarantees O(n log n) but requires O(n) extra space.",
+         "O n log n average"] },
+    { t:"Explain REST vs GraphQL. What are the trade-offs?", d:"Hard", star:false,
+      ideal:"REST uses multiple endpoints with fixed data shapes, easy to cache. GraphQL uses one endpoint where clients specify exactly what they need, reducing over-fetching. REST is better for simple public APIs. GraphQL excels for mobile clients or highly interconnected data.",
+      s:["REST has resource URLs with HTTP verbs. GraphQL lets clients query exact fields, reducing round trips. REST caches at the HTTP layer; GraphQL POST requests need extra caching work.",
+         "REST for simple public APIs with predictable shapes and good caching. GraphQL for mobile apps where bandwidth matters or dashboards needing aggregated data in one request.",
+         "REST uses GET POST PUT DELETE"] }
+  ],
+  Behavioral: [
+    { t:"Tell me about a time you handled a conflict with a teammate.", d:"Medium", star:true,
+      ideal:"During a project, my teammate and I disagreed on architecture. I requested a private meeting, shared my reasoning with data from similar projects, and we agreed to prototype both approaches. My approach performed better on latency so we adopted it, but I incorporated their caching idea. The project shipped on time and strengthened our relationship.",
+      s:["Situation: Intern disagreement over REST vs GraphQL. Task: Align quickly as we blocked frontend. Action: Each wrote a one-page technical analysis. Result: Team lead picked a hybrid approach, resolved professionally.",
+         "Situation: Senior teammate dismissed my code review comments. Task: Address without damaging the relationship. Action: One-on-one referencing best practices. Result: We established team-wide code review guidelines.",
+         "I just stayed quiet and did my work"] },
+    { t:"Describe a time you had to learn a new technology quickly.", d:"Medium", star:true,
+      ideal:"When our team migrated to Kubernetes, I had two weeks to become proficient. I created a structured learning plan, built a personal project to practice, and documented everything in a shared wiki. Within ten days I had a working staging cluster and trained two teammates. We finished ahead of schedule.",
+      s:["Situation: Team added WebSockets and I had never used them. Task: One week before sprint demo. Action: Focused online course, built a PoC, paired with senior dev. Result: Demoed successfully and merged with minimal feedback.",
+         "Situation: Team adopted React after using jQuery for years. Task: Ramp up while still delivering features. Action: Rebuilt an internal tool in React as practice and joined a study group. Result: Became a go-to React resource within two months.",
+         "I just googled it and figured it out quickly"] },
+    { t:"Give an example of when you showed leadership.", d:"Hard", star:true,
+      ideal:"When our tech lead left mid-project, I volunteered to own sprint planning and daily standups while management searched for a replacement. I broke down remaining work, reassigned tasks by strength, and made architectural decisions after quick consultations. We delivered on time and I was offered a team lead role afterward.",
+      s:["Situation: Critical bug causing churn with no clear owner. Task: Coordinate fix across three teams. Action: Set up bridge call, assigned owners, tracked hourly. Result: Fixed in four hours, recognized in all-hands meeting.",
+         "Situation: Junior dev was struggling and falling behind the team. Task: Mentor proactively without being asked. Action: Daily 20-min pair programming sessions with detailed PR reviews. Result: Contributing independently within six weeks.",
+         "I helped my team once"] }
+  ]
+};
+
+/* ═══════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════ */
+let cType = "HR", qIdx = 0, history = [];
+let isRec = false, recog = null, trendChart = null;
+
+/* ═══════════════════════════════════════════
+   RIPPLE
+═══════════════════════════════════════════ */
+document.addEventListener("click", function(e) {
+  const host = e.target.closest(".ripple-host");
+  if (!host) return;
+  const r = document.createElement("span");
+  r.className = "ripple-wave";
+  const rect = host.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height) * 1.5;
+  r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - rect.left - size/2}px;top:${e.clientY - rect.top - size/2}px`;
+  host.appendChild(r);
+  setTimeout(() => r.remove(), 600);
+});
+
+/* ═══════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════ */
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+/* ═══════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  const s = document.getElementById(id);
+  s.classList.add("active");
+  s.style.animation = "none";
+  s.offsetHeight; // reflow
+  s.style.animation = "";
+}
+
+function selectType(t, el) {
+  cType = t;
+  document.querySelectorAll(".type-pill").forEach(p => {
+    p.className = "type-pill ripple-host";
+  });
+  const cls = { HR:"pill-hr", Technical:"pill-tech", Behavioral:"pill-beh" }[t];
+  el.classList.add(cls);
+}
+
+function goInterview() {
+  qIdx = 0;
+  showScreen("screen-interview");
+  document.getElementById("feedback-wrap").style.display = "none";
+  document.getElementById("topbar-sub").textContent = cType + " interview";
+  renderQ();
+}
+
+function goHome() {
+  showScreen("screen-home");
+  document.getElementById("topbar-sub").textContent = "ML-powered practice & feedback";
+  updateHomeStats();
+}
+
+/* ═══════════════════════════════════════════
+   RENDER QUESTION
+═══════════════════════════════════════════ */
+function getQs() { return QDB[cType]; }
+function cQ() { return getQs()[qIdx]; }
+
+function renderQ() {
+  const q = cQ(), qs = getQs();
+
+  document.getElementById("q-text").textContent = q.t;
+  document.getElementById("q-diff").textContent = q.d;
+  document.getElementById("q-counter").textContent = (qIdx + 1) + " / " + qs.length;
+  document.getElementById("progress-bar").style.width = (((qIdx + 1) / qs.length) * 100).toFixed(0) + "%";
+
+  const b = document.getElementById("q-badge");
+  const bCls = { HR:"badge badge-hr", Technical:"badge badge-tech", Behavioral:"badge badge-beh" };
+  b.className = bCls[cType]; b.textContent = cType;
+
+  document.getElementById("star-badge").style.display = q.star ? "inline-block" : "none";
+
+  // Nav dots
+  const dots = document.getElementById("nav-dots");
+  dots.innerHTML = "";
+  qs.forEach((_, i) => {
+    const d = document.createElement("div");
+    d.className = "dot" + (i === qIdx ? " active" : i < qIdx ? " done" : "");
+    dots.appendChild(d);
+  });
+
+  // Sample chips
+  const sc = document.getElementById("sample-chips");
+  sc.innerHTML = "";
+  q.s.forEach(s => {
+    const btn = document.createElement("button");
+    btn.className = "sample-chip ripple-host";
+    btn.textContent = s.length > 90 ? s.slice(0, 90) + "…" : s;
+    btn.title = s;
+    btn.onclick = () => {
+      document.querySelectorAll(".sample-chip").forEach(c => c.classList.remove("picked"));
+      btn.classList.add("picked");
+      document.getElementById("ans-box").value = s;
+      onType();
+    };
+    sc.appendChild(btn);
+  });
+
+  // Reset answer
+  document.getElementById("ans-box").value = "";
+  onType();
+
+  // Animate card
+  const qc = document.getElementById("q-card");
+  qc.style.animation = "none"; qc.offsetHeight;
+  qc.style.animation = "scaleIn 0.28s cubic-bezier(.22,1,.36,1) both";
+}
+
+function onType() {
+  const w = document.getElementById("ans-box").value.trim().split(/\s+/).filter(x => x.length > 0).length;
+  document.getElementById("wc-lbl").textContent = w + " word" + (w !== 1 ? "s" : "");
+}
+
+function clearAns() {
+  document.getElementById("ans-box").value = "";
+  document.querySelectorAll(".sample-chip").forEach(c => c.classList.remove("picked"));
+  onType();
+}
+
+/* ═══════════════════════════════════════════
+   ML SCORING ENGINE
+═══════════════════════════════════════════ */
+const FILLERS = ["um","uh","like","you know","basically","actually","literally",
+  "kind of","sort of","right so","okay so","i mean","honestly","obviously","to be honest"];
+
+const DIM_COLORS = { content:"#378ADD", grammar:"#1D9E75", clarity:"#7F77DD", confidence:"#EF9F27" };
+const DIM_LABELS = { content:"Content quality", grammar:"Grammar", clarity:"Clarity", confidence:"Confidence" };
+
+function tfidf(text) {
+  const words = text.toLowerCase().replace(/[^a-z0-9\s]/g, "").split(/\s+/).filter(w => w.length > 1);
+  const freq = {};
+  words.forEach(w => { freq[w] = (freq[w] || 0) + 1; });
+  return freq;
+}
+
+function cosine(a, b) {
+  const va = tfidf(a), vb = tfidf(b);
+  const keys = new Set([...Object.keys(va), ...Object.keys(vb)]);
+  let dot = 0, na = 0, nb = 0;
+  keys.forEach(k => {
+    const x = va[k] || 0, y = vb[k] || 0;
+    dot += x * y; na += x * x; nb += y * y;
+  });
+  if (!na || !nb) return 0;
+  return dot / (Math.sqrt(na) * Math.sqrt(nb));
+}
+
+function scoreContent(ans, ideal) {
+  const sim = cosine(ans, ideal);
+  const wc = ans.trim().split(/\s+/).filter(x => x).length;
+  let s = Math.min(sim * 14, 10);
+  if (wc < 15) s *= 0.5;
+  else if (wc < 30) s *= 0.75;
+  return parseFloat(Math.min(s, 10).toFixed(1));
+}
+
+function scoreGrammar(text) {
+  let s = 10;
+  const sentences = text.split(/[.!?]+/).filter(x => x.trim().length > 3);
+  if (!sentences.length) return 1;
+  sentences.filter(x => x.trim().split(/\s+/).length < 3).forEach(() => { s -= 0.8; });
+  const words = text.toLowerCase().split(/\s+/);
+  for (let i = 0; i < words.length - 1; i++) {
+    if (words[i].length > 3 && words[i] === words[i + 1]) s -= 1.5;
+  }
+  if (!/[A-Z]/.test(text[0])) s -= 0.5;
+  return parseFloat(Math.max(Math.min(s, 10), 1).toFixed(1));
+}
+
+function scoreClarity(text) {
+  const words = text.trim().split(/\s+/).filter(x => x);
+  const wc = words.length;
+  if (wc < 10) return 2;
+  const sentences = text.split(/[.!?]+/).filter(x => x.trim().length > 3);
+  const avg = wc / (sentences.length || 1);
+  let s = 10;
+  if (avg > 25) s -= (avg - 25) * 0.1;
+  if (wc < 30) s -= 2;
+  if (wc > 250) s -= 1;
+  s -= words.filter(w => w.length > 10).length * 0.05;
+  return parseFloat(Math.max(Math.min(s, 10), 1).toFixed(1));
+}
+
+function detectFillers(text) {
+  const t = text.toLowerCase();
+  const found = [];
+  FILLERS.forEach(f => {
+    const m = t.match(new RegExp("\\b" + f.replace(/\s+/, "\\s+") + "\\b", "g"));
+    if (m) found.push(...m.map(() => f));
+  });
+  return found;
+}
+
+function scoreConfidence(text, fillerCount) {
+  const wc = text.trim().split(/\s+/).filter(x => x).length;
+  let s = 10;
+  s -= fillerCount * 0.6;
+  if (wc < 30) s -= 2;
+  if (wc < 15) s -= 2;
+  const sentences = text.split(/[.!?]+/).filter(x => x.trim().length > 3);
+  if (sentences.length <= 1) s -= 1.5;
+  ["i think","i guess","maybe","perhaps","not sure","might be","probably"].forEach(h => {
+    if (text.toLowerCase().includes(h)) s -= 0.5;
+  });
+  return parseFloat(Math.max(Math.min(s, 10), 1).toFixed(1));
+}
+
+function checkStar(text) {
+  const t = text.toLowerCase();
+  const checks = {
+    situation: /situation|context|background|when i|during|at (my|the|a)/,
+    task: /task|goal|challenge|responsible|need to|had to|my role/,
+    action: /i (did|took|decided|proposed|created|built|led|asked|set up|implemented|scheduled)/,
+    result: /result|outcome|achieved|improved|increased|reduced|saved|delivered|shipped|recognized/
+  };
+  const res = {};
+  let score = 0;
+  Object.entries(checks).forEach(([k, re]) => {
+    res[k] = re.test(t);
+    if (res[k]) score += 2.5;
+  });
+  res.star_score = score;
+  return res;
+}
+
+function getSuggestions(sc, fillers, star, starReq) {
+  const s = [];
+  if (sc.content < 5) s.push("Your answer misses key concepts — add more specific details and examples to strengthen it.");
+  else if (sc.content < 7) s.push("Good start, but try to align your answer more closely with what interviewers typically expect.");
+  if (sc.grammar < 6) s.push("Work on sentence structure — avoid run-ons and ensure each sentence has a clear subject and verb.");
+  if (sc.clarity < 5) s.push("Aim for shorter sentences (15–20 words each) and simpler vocabulary for clearer communication.");
+  if (fillers.length > 2) s.push(`Reduce filler words — you used ${fillers.length}. Pause and breathe instead of saying 'um' or 'basically'.`);
+  if (sc.confidence < 5) s.push("Be more assertive and detailed — confident answers are typically 60–120 words with a clear structure.");
+  if (starReq && star && star.star_score < 5) s.push("For behavioral questions use the STAR method: describe the Situation, Task, Action taken, and the Result.");
+  if (!s.length) s.push("Excellent answer! Strong content, clear language, and confident delivery. Keep this standard up.");
+  return s;
+}
+
+function getFeedbackText(sc, overall, fillerCount) {
+  const level = overall >= 8 ? "strong" : overall >= 6 ? "solid" : overall >= 4 ? "developing" : "weak";
+  const best = Object.entries(sc).sort((a, b) => b[1] - a[1])[0][0];
+  const worst = Object.entries(sc).sort((a, b) => a[1] - b[1])[0][0];
+  const texts = {
+    strong: `Strong command of the topic with clear, well-structured communication. Your ${best} is particularly impressive. Keep refining your ${worst} to perfect your delivery.`,
+    solid: `A solid response overall. You show good understanding and reasonable clarity. Improving your ${worst} will push your score into the excellent range.`,
+    developing: `Your answer shows some relevant knowledge but needs more depth. Your ${best} is working in your favour — build on that while working on your ${worst}.`,
+    weak: `This response needs significant improvement. Structure your thoughts clearly, add specific examples, and reduce vague or filler language.`
+  };
+  return texts[level] + (fillerCount > 0 ? ` Watch out for the ${fillerCount} filler word${fillerCount > 1 ? "s" : ""} — try pausing instead.` : "");
+}
+
+/* ═══════════════════════════════════════════
+   ANALYZE
+═══════════════════════════════════════════ */
+function analyze() {
+  const ans = document.getElementById("ans-box").value.trim();
+  if (ans.length < 5) { showToast("Write a more complete answer first"); return; }
+
+  const q = cQ();
+  const cs = scoreContent(ans, q.ideal);
+  const gs = scoreGrammar(ans);
+  const cls = scoreClarity(ans);
+  const fl = detectFillers(ans);
+  const cf = scoreConfidence(ans, fl.length);
+  const overall = parseFloat((cs * 0.4 + gs * 0.2 + cls * 0.2 + cf * 0.2).toFixed(1));
+  const star = q.star ? checkStar(ans) : null;
+  const sc = { content: cs, grammar: gs, clarity: cls, confidence: cf };
+
+  history.push({ q: q.t.slice(0, 42) + "…", overall, scores: sc, type: cType });
+
+  // Overall ring
+  const ring = document.getElementById("overall-ring");
+  ring.style.borderColor = overall >= 7 ? "#1D9E75" : overall >= 5 ? "#BA7517" : "#E24B4A";
+  const on = document.getElementById("overall-num");
+  on.textContent = overall.toFixed(1);
+  on.className = "overall-num " + (overall >= 7 ? "text-success" : overall >= 5 ? "text-warn" : "text-danger");
+  on.style.animation = "none"; on.offsetHeight; on.style.animation = "";
+
+  // Score rows
+  const sr = document.getElementById("score-rows");
+  sr.innerHTML = "";
+  Object.entries(sc).forEach(([k, v], i) => {
+    const pct = Math.round(v * 10);
+    const row = document.createElement("div");
+    row.className = "score-row";
+    row.style.animationDelay = (i * 0.08) + "s";
+    row.innerHTML = `
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:13px">${DIM_LABELS[k]}</span>
+        <span style="font-size:13px;font-weight:600">${v.toFixed(1)}</span>
+      </div>
+      <div class="bar-bg">
+        <div class="bar-fill" style="--w:${pct}%;background:${DIM_COLORS[k]};animation-delay:${i * 0.1}s"></div>
+      </div>`;
+    sr.appendChild(row);
+  });
+
+  // Feedback text
+  document.getElementById("fb-text").textContent = getFeedbackText(sc, overall, fl.length);
+
+  // Filler words
+  const fsec = document.getElementById("filler-section");
+  const fc = document.getElementById("filler-chips");
+  fc.innerHTML = "";
+  if (fl.length > 0) {
+    fsec.style.display = "block";
+    [...new Set(fl)].forEach(f => {
+      const sp = document.createElement("span");
+      sp.className = "filler-chip";
+      sp.textContent = f + " ×" + fl.filter(x => x === f).length;
+      fc.appendChild(sp);
+    });
+  } else fsec.style.display = "none";
+
+  // STAR check
+  if (q.star && star) {
+    document.getElementById("star-panel").style.display = "block";
+    const sg = document.getElementById("star-grid");
+    sg.innerHTML = "";
+    [["situation","Situation"],["task","Task"],["action","Action"],["result","Result"]].forEach(([k, lb], i) => {
+      const d = document.createElement("div");
+      d.className = "star-item " + (star[k] ? "star-ok" : "star-no");
+      d.style.animationDelay = (i * 0.07) + "s";
+      d.innerHTML = `<span class="check-icon" style="animation-delay:${i * 0.1}s">${star[k] ? "✓" : "✗"}</span><span>${lb}</span>`;
+      sg.appendChild(d);
+    });
+  } else document.getElementById("star-panel").style.display = "none";
+
+  // Suggestions
+  const sl = document.getElementById("sugg-list");
+  sl.innerHTML = "";
+  getSuggestions(sc, fl, star, q.star).forEach((s, i) => {
+    const d = document.createElement("div");
+    d.className = "sugg-item";
+    d.style.animationDelay = (i * 0.07) + "s";
+    d.textContent = s;
+    sl.appendChild(d);
+  });
+
+  // Next button label
+  const nb = document.getElementById("next-btn");
+  if (qIdx < getQs().length - 1) {
+    nb.innerHTML = `Next question <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>`;
+  } else {
+    nb.innerHTML = `Finish session <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+  }
+
+  // Show feedback
+  const fw = document.getElementById("feedback-wrap");
+  fw.style.display = "block";
+  fw.style.animation = "none"; fw.offsetHeight;
+  fw.style.animation = "fadeUp 0.32s cubic-bezier(.22,1,.36,1) both";
+  fw.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+  updateHomeStats();
+}
+
+/* ═══════════════════════════════════════════
+   NAVIGATION ACTIONS
+═══════════════════════════════════════════ */
+function tryAgain() {
+  clearAns();
+  document.getElementById("feedback-wrap").style.display = "none";
+  document.getElementById("ans-box").focus();
+}
+
+function nextQ() {
+  if (qIdx < getQs().length - 1) {
+    qIdx++;
+    renderQ();
+    document.getElementById("feedback-wrap").style.display = "none";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else {
+    const avg = history.length ? (history.reduce((a, b) => a + b.overall, 0) / history.length).toFixed(1) : "0";
+    showToast("Session complete! Check your results.");
+    goHome();
+  }
+}
+
+/* ═══════════════════════════════════════════
+   HOME STATS + HISTORY
+═══════════════════════════════════════════ */
+function updateHomeStats() {
+  document.getElementById("home-answered").textContent = history.length;
+  if (!history.length) {
+    document.getElementById("home-avg").textContent = "—";
+    document.getElementById("home-best").textContent = "—";
+    document.getElementById("history-section").style.display = "none";
+    return;
+  }
+  const avg = history.reduce((a, b) => a + b.overall, 0) / history.length;
+  document.getElementById("home-avg").textContent = avg.toFixed(1);
+
+  const dims = { content:0, grammar:0, clarity:0, confidence:0 };
+  history.forEach(h => Object.keys(dims).forEach(k => { dims[k] += h.scores[k]; }));
+  Object.keys(dims).forEach(k => { dims[k] /= history.length; });
+  const best = Object.entries(dims).sort((a, b) => b[1] - a[1])[0][0];
+  document.getElementById("home-best").textContent = best.charAt(0).toUpperCase() + best.slice(1);
+
+  document.getElementById("history-section").style.display = "block";
+
+  // History list
+  const hl = document.getElementById("history-list");
+  hl.innerHTML = "";
+  history.slice().reverse().slice(0, 6).forEach((h, i) => {
+    const col = h.overall >= 7 ? "var(--success)" : h.overall >= 5 ? "var(--warn)" : "var(--danger)";
+    const row = document.createElement("div");
+    row.className = "history-row";
+    row.style.animationDelay = (i * 0.05) + "s";
+    const typeBadge = `<span style="font-size:10px;padding:2px 7px;border-radius:10px;background:var(--bg3);color:var(--text2)">${h.type}</span>`;
+    row.innerHTML = `${typeBadge}<span style="flex:1;color:var(--text2);font-size:12px">${h.q}</span><span style="font-weight:700;color:${col}">${h.overall.toFixed(1)}</span>`;
+    hl.appendChild(row);
+  });
+
+  // Trend chart
+  if (trendChart) trendChart.destroy();
+  const ctx = document.getElementById("trend-chart").getContext("2d");
+  trendChart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: history.map((_, i) => i + 1),
+      datasets: [{
+        data: history.map(h => h.overall),
+        borderColor: "#378ADD", borderWidth: 1.8,
+        pointRadius: 3, pointBackgroundColor: "#378ADD",
+        fill: false, tension: 0.35
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { display: false },
+        y: { display: false, min: 0, max: 10 }
+      }
+    }
+  });
+}
+
+function resetSession() {
+  history = [];
+  qIdx = 0;
+  updateHomeStats();
+  showToast("Session reset");
+}
+
+/* ═══════════════════════════════════════════
+   VOICE INPUT
+═══════════════════════════════════════════ */
+function toggleMic() {
+  if (!("webkitSpeechRecognition" in window || "SpeechRecognition" in window)) {
+    showToast("Voice input requires Chrome or Edge");
+    return;
+  }
+  const btn = document.getElementById("mic-btn");
+  const svg = document.getElementById("mic-svg");
+
+  if (isRec) {
+    if (recog) recog.stop();
+    isRec = false;
+    btn.classList.remove("rec");
+    svg.innerHTML = `<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/>`;
+    return;
+  }
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recog = new SR();
+  recog.lang = "en-US"; recog.interimResults = true; recog.continuous = true;
+  recog.onresult = e => {
+    let t = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript;
+    document.getElementById("ans-box").value = t;
+    onType();
+  };
+  recog.onend = () => {
+    isRec = false; btn.classList.remove("rec");
+    svg.innerHTML = `<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/>`;
+  };
+  recog.start();
+  isRec = true;
+  btn.classList.add("rec");
+  svg.innerHTML = `<circle cx="12" cy="12" r="5" fill="currentColor" style="animation:pulse 1s infinite"/>`;
+  showToast("Listening… tap mic to stop");
+}
+
+/* ═══════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+updateHomeStats();
+</script>
+</body>
+</html>
